@@ -61,7 +61,7 @@ const productos = [
         descripcion: "Todo el sabor, sin azúcar.",
         precio: 5,
         imagen: "coca-cola-zero-300ml.png",
-        agotado: false,
+        agotado: true,
         sinPersonalizacion: true,
         permiteMasSabor: false,
         categorias: {}

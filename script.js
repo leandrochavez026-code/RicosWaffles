@@ -199,6 +199,7 @@ const nombresCategorias = {
     complementosBatido: "Complementos del batido",
     decoracionesBatido: "Decoraciones del batido"
 };
+
 /* ==================================
 3. CONFIGURACIÓN GENERAL Y ENTREGA
 ================================== */
@@ -224,11 +225,11 @@ selectorEntrega.innerHTML = `
 
     <div class="opciones-entrega">
         <button type="button" data-entrega="clinica">
-            📍 Recoger en la clínica
+            Recoger en la clínica
         </button>
 
         <button type="button" data-entrega="domicilio">
-            🛵 A domicilio (+Q10)
+            A domicilio (+Q10)
         </button>
     </div>
 
@@ -253,26 +254,26 @@ selectorEntrega.addEventListener("click", event => {
     if (modalidadPedido === "clinica") {
         detalle.innerHTML = `
             <p>
-                <strong>Recoger en:</strong>
                 ${DIRECCION_CLINICA}<br>
-                Sin costo adicional.
+                ¡Se le pagará lo correspondiente a la secretaria y en unos minutos su pedido estará con usted para que lo pueda disfrutar!
             </p>
         `;
     } else {
         detalle.innerHTML = `
             <p>
-                <strong>Entrega a domicilio:</strong>
-                únicamente en gran parte de Zona 5.
-                Costo fijo Q10, sin compra mínima.<br>
-                Comparte tu dirección y ubicación por WhatsApp
-                para confirmar cobertura.
+                ¡Si paga en efectivo, se le pagará al repartidor cuando llegue a su domicilio; pero si escoge transferencia, primero se comprobará el comprobante y su waffle estará en camino!
+            </p>
+
+            <p>
+                Entregas únicamente en gran parte de Zona 5.
+                Envío Q10, sin compra mínima.
+                Comparte tu dirección y ubicación por WhatsApp.
             </p>
         `;
     }
 
     actualizarResumen();
 });
-
 
 /* ==================================
 4. CREAR VENTANA DE PERSONALIZACIÓN
@@ -621,7 +622,7 @@ function abrirPersonalizador(producto, indice = null) {
     productoActual = producto;
     indiceEdicion = indice;
 
-    // Cada combo comienza siempre en la pestaña Waffle.
+    // Los combos siempre comienzan en la pestaña Waffle.
     if (producto.id === 7 || producto.id === 8) {
         pestanaComboActiva = "waffle";
     }
@@ -638,6 +639,7 @@ function abrirPersonalizador(producto, indice = null) {
         if (inputMasSabor) {
             inputMasSabor.checked = !!anterior.masSabor;
         }
+
     } else {
         selecciones = {};
 
@@ -647,10 +649,11 @@ function abrirPersonalizador(producto, indice = null) {
             });
         }
 
+        // ¡Más Sabor! activado por defecto.
         const inputMasSabor = document.getElementById("mas-sabor");
 
         if (inputMasSabor) {
-            inputMasSabor.checked = false;
+            inputMasSabor.checked = producto.permiteMasSabor !== false;
         }
     }
 
@@ -663,7 +666,6 @@ function abrirPersonalizador(producto, indice = null) {
     document.getElementById("guardar-personalizacion").textContent =
         indice === null ? "Agregar al pedido" : "Guardar cambios";
 
-    // Ocultar ¡Más Sabor! en productos que no lo permiten.
     const opcionMasSabor = document.querySelector(".opcion-mas-sabor");
 
     if (opcionMasSabor) {
@@ -672,7 +674,6 @@ function abrirPersonalizador(producto, indice = null) {
     }
 
     mostrarOpciones();
-
     ventana.showModal();
 }
 
@@ -878,12 +879,12 @@ function mostrarOpciones() {
         const botonWaffle = document.createElement("button");
         botonWaffle.type = "button";
         botonWaffle.className = "pestana-combo";
-        botonWaffle.textContent = "🧇 Waffle";
+        botonWaffle.textContent = "Waffle";
 
         const botonBatido = document.createElement("button");
         botonBatido.type = "button";
         botonBatido.className = "pestana-combo";
-        botonBatido.textContent = "🥤 Batido";
+        botonBatido.textContent = "Batido";
 
         botonWaffle.classList.toggle(
             "activa",
@@ -922,10 +923,10 @@ function mostrarOpciones() {
                 : categoriasBatido;
 
         if (pestanaComboActiva === "waffle") {
-            tituloSeccion.textContent = "🧇 Personaliza tu Waffle";
+            tituloSeccion.textContent = "Personaliza tu Waffle";
             tituloSeccion.classList.add("titulo-waffle");
         } else {
-            tituloSeccion.textContent = "🥤 Personaliza tu Batido";
+            tituloSeccion.textContent = "Personaliza tu Batido";
             tituloSeccion.classList.add("titulo-batido");
         }
 
@@ -1422,7 +1423,6 @@ document.getElementById("enviar-pedido")
         abrirSelectorPago(nombre, apellido, detalles);
     });
 
-
 /* ==================================
 16. INICIAR PÁGINA
 ================================== */
@@ -1430,13 +1430,20 @@ document.getElementById("enviar-pedido")
 const estilosEntregaPago = document.createElement("style");
 
 estilosEntregaPago.textContent = `
-
+    /* Burbuja de entrega */
     #selector-entrega {
         margin: 20px auto;
         padding: 18px;
         border-radius: 14px;
-        background: #eaf7ff;
+        background: #001f3f;
+        color: #000000;
         text-align: center;
+    }
+
+    #selector-entrega h2,
+    #selector-entrega p,
+    #selector-entrega #detalle-entrega {
+        color: #000000;
     }
 
     #selector-entrega .opciones-entrega,
@@ -1448,19 +1455,18 @@ estilosEntregaPago.textContent = `
         margin: 15px 0;
     }
 
-    #selector-entrega button,
-    .opciones-pago button {
+    #selector-entrega button {
         padding: 12px 16px;
-        border: 1px solid #aaa;
+        border: 1px solid #777;
         border-radius: 10px;
         cursor: pointer;
-        background: #fff;
-        color: #222;
+        background: #ffffff;
+        color: #000000;
     }
 
     #selector-entrega button.entrega-activa {
-        background: #b3e5fc;
-        border-color: #0284c7;
+        background: #d0d0d0;
+        border-color: #000000;
         font-weight: bold;
     }
 
@@ -1468,21 +1474,43 @@ estilosEntregaPago.textContent = `
         margin-top: 10px;
     }
 
+    /* Ventana de pago */
     #dialogo-pago {
-        border: 0;
-        border-radius: 15px;
+        margin: auto;
+        border: 1px solid #444;
+        border-radius: 16px;
         max-width: 420px;
         width: min(90%, 420px);
         padding: 0;
+        color: #ffffff;
+        background: #050505;
+        overflow: hidden;
+        animation: pago-aparecer 0.25s ease-out;
     }
 
+    /* Fondo oscuro exclusivo del diálogo de pago */
     #dialogo-pago::backdrop {
-        background: rgba(0, 0, 0, 0.6);
+        background: rgba(0, 0, 0, 0.88);
+        animation: fondo-pago 2.8s ease-in-out infinite alternate;
     }
 
+    /* Animación del fondo del diálogo */
     .dialogo-pago-contenido {
         padding: 22px;
         text-align: center;
+        background: linear-gradient(
+            145deg,
+            #050505,
+            #171717,
+            #080808
+        );
+        background-size: 200% 200%;
+        animation: negro-dinamico 7s ease infinite;
+    }
+
+    #dialogo-pago h2,
+    #dialogo-pago p {
+        color: #ffffff;
     }
 
     .dialogo-pago-contenido button {
@@ -1492,8 +1520,14 @@ estilosEntregaPago.textContent = `
         padding: 10px 14px;
     }
 
+    .opciones-pago button {
+        color: #000000;
+        background: #ffffff;
+    }
+
     #cerrar-dialogo-pago {
-        background: #eee;
+        color: #000000;
+        background: #dddddd;
         margin-top: 10px;
     }
 
@@ -1501,9 +1535,53 @@ estilosEntregaPago.textContent = `
         margin: 7px 0;
     }
 
+    /* Animaciones */
+    @keyframes negro-dinamico {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    @keyframes fondo-pago {
+        from {
+            background-color: rgba(0, 0, 0, 0.82);
+        }
+
+        to {
+            background-color: rgba(0, 0, 0, 0.96);
+        }
+    }
+
+    @keyframes pago-aparecer {
+        from {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
 `;
 
 document.head.appendChild(estilosEntregaPago);
+
+// Texto de ayuda para el campo de preferencias adicionales.
+const campoDetalles = document.getElementById("detalles");
+
+if (campoDetalles) {
+    campoDetalles.placeholder =
+        "¡Si tienes preferencias sobre las cantidades escogidas, aquí puedes mencionar cómo más lo prefieras!";
+}
 
 mostrarProductos();
 actualizarResumen();

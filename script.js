@@ -9,7 +9,7 @@ const productos = [
         descripcion: "Waffle con fruta y miel.",
         precio: 20,
         imagen: "waffle-sencillo.jpeg",
-        agotado: true,
+        agotado: false,
         permiteMasSabor: true,
         categorias: {
             frutas: 1,
@@ -23,7 +23,7 @@ const productos = [
         descripcion: "Waffle con frutas y complementos.",
         precio: 30,
         imagen: "waffle-completo.jpeg",
-        agotado: true,
+        agotado: false,
         permiteMasSabor: true,
         categorias: {
             frutas: 2,
@@ -39,7 +39,7 @@ const productos = [
         descripcion: "Oblea con dulce de leche",
         precio: 10,
         imagen: "oblea.jpeg",
-        agotado: true,
+        agotado: false,
         sinPersonalizacion: true,
         permiteMasSabor: false,
         categorias: {}

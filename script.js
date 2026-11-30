@@ -200,16 +200,78 @@ const nombresCategorias = {
     decoracionesBatido: "Decoraciones del batido"
 };
 /* ==================================
-3. CONFIGURACIÓN GENERAL
+3. CONFIGURACIÓN GENERAL Y ENTREGA
 ================================== */
 
 const telefono = "50241314186";
 const PRECIO_MAS_SABOR = 5;
+const PRECIO_ENVIO = 10;
+const DIRECCION_CLINICA = "Zona 5, 33 avenida, 20-01";
 const carrito = [];
+let modalidadPedido = null;
 
 const contenedor = document.getElementById("contenedor-productos");
 const resumen = document.getElementById("resumen-pedido");
 const totalElemento = document.getElementById("total");
+
+// Selector de entrega
+const selectorEntrega = document.createElement("section");
+selectorEntrega.id = "selector-entrega";
+
+selectorEntrega.innerHTML = `
+    <h2>¿Cómo deseas recibir tu pedido?</h2>
+    <p>Elige una opción antes de agregar productos.</p>
+
+    <div class="opciones-entrega">
+        <button type="button" data-entrega="clinica">
+            📍 Recoger en la clínica
+        </button>
+
+        <button type="button" data-entrega="domicilio">
+            🛵 A domicilio (+Q10)
+        </button>
+    </div>
+
+    <div id="detalle-entrega" aria-live="polite"></div>
+`;
+
+contenedor.parentNode.insertBefore(selectorEntrega, contenedor);
+
+selectorEntrega.addEventListener("click", event => {
+    const boton = event.target.closest("[data-entrega]");
+
+    if (!boton) return;
+
+    modalidadPedido = boton.dataset.entrega;
+
+    selectorEntrega.querySelectorAll("[data-entrega]").forEach(b => {
+        b.classList.toggle("entrega-activa", b === boton);
+    });
+
+    const detalle = document.getElementById("detalle-entrega");
+
+    if (modalidadPedido === "clinica") {
+        detalle.innerHTML = `
+            <p>
+                <strong>Recoger en:</strong>
+                ${DIRECCION_CLINICA}<br>
+                Sin costo adicional.
+            </p>
+        `;
+    } else {
+        detalle.innerHTML = `
+            <p>
+                <strong>Entrega a domicilio:</strong>
+                únicamente en gran parte de Zona 5.
+                Costo fijo Q10, sin compra mínima.<br>
+                Comparte tu dirección y ubicación por WhatsApp
+                para confirmar cobertura.
+            </p>
+        `;
+    }
+
+    actualizarResumen();
+});
 
 
 /* ==================================
@@ -987,18 +1049,26 @@ contenedor.addEventListener("click", event => {
     }
 });
 
-
 /* ==================================
 13. CALCULAR TOTAL DEL CARRITO
 ================================== */
 
-function calcularTotal() {
+function calcularSubtotal() {
     return carrito.reduce(
         (suma, producto) => suma + producto.precio,
         0
     );
 }
 
+function calcularEnvio() {
+    return modalidadPedido === "domicilio"
+        ? PRECIO_ENVIO
+        : 0;
+}
+
+function calcularTotal() {
+    return calcularSubtotal() + calcularEnvio();
+}
 
 /* ==================================
 14. MOSTRAR RESUMEN DEL PEDIDO
@@ -1036,7 +1106,6 @@ function actualizarResumen() {
 
         encabezado.appendChild(titulo);
         encabezado.appendChild(repetir);
-
         elemento.appendChild(encabezado);
 
         // Mostrar ingredientes seleccionados.
@@ -1046,15 +1115,14 @@ function actualizarResumen() {
         ) {
             Object.entries(producto.selecciones).forEach(
                 ([categoria, seleccionados]) => {
-
                     const detalle = document.createElement("p");
 
                     detalle.textContent =
                         `${nombresCategorias[categoria]}: ` +
                         (
                             seleccionados.length > 0
-                            ? seleccionados.join(", ")
-                            : "Ninguno"
+                                ? seleccionados.join(", ")
+                                : "Ninguno"
                         );
 
                     elemento.appendChild(detalle);
@@ -1062,7 +1130,7 @@ function actualizarResumen() {
             );
         }
 
-        // Mostrar ¡Más Sabor! si el producto lo permite.
+        // Mostrar ¡Más Sabor!
         if (producto.permiteMasSabor !== false) {
             const sabor = document.createElement("p");
 
@@ -1077,12 +1145,14 @@ function actualizarResumen() {
         const acciones = document.createElement("div");
         acciones.className = "acciones-carrito";
 
-        // Permitir editar cualquier producto personalizable.
         const productoOriginal = productos.find(
             p => p.id === producto.id
         );
 
-        if (productoOriginal && !productoOriginal.sinPersonalizacion) {
+        if (
+            productoOriginal &&
+            !productoOriginal.sinPersonalizacion
+        ) {
             const editar = document.createElement("button");
             editar.type = "button";
             editar.textContent = "Editar";
@@ -1104,20 +1174,209 @@ function actualizarResumen() {
         });
 
         acciones.appendChild(eliminar);
-
         elemento.appendChild(acciones);
         resumen.appendChild(elemento);
     });
 
-    totalElemento.textContent =
-        `Total: Q${calcularTotal().toFixed(2)}`;
-}
+    // Desglose del total.
+    const subtotal = calcularSubtotal();
+    const envio = calcularEnvio();
 
+    const modo = modalidadPedido === "clinica"
+        ? "Recoger en clínica"
+        : modalidadPedido === "domicilio"
+            ? "A domicilio"
+            : "Sin seleccionar";
+
+    totalElemento.innerHTML = `
+        <div class="desglose-total">
+
+            <p>Entrega: ${modo}</p>
+
+            ${
+                modalidadPedido === "clinica"
+                    ? `<p>Punto de entrega: ${DIRECCION_CLINICA}</p>`
+                    : ""
+            }
+
+            <p>Subtotal: Q${subtotal.toFixed(2)}</p>
+
+            <p>Envío: Q${envio.toFixed(2)}</p>
+
+            <strong>
+                Total: Q${calcularTotal().toFixed(2)}
+            </strong>
+
+        </div>
+    `;
+}
 
 /* ==================================
 15. ENVIAR PEDIDO POR WHATSAPP
 ================================== */
 
+function abrirSelectorPago(nombre, apellido, detalles) {
+
+    const dialogo = document.createElement("dialog");
+    dialogo.id = "dialogo-pago";
+
+    dialogo.innerHTML = `
+        <div class="dialogo-pago-contenido">
+
+            <h2>¿Cómo deseas pagar?</h2>
+
+            <p>
+                Selecciona el método de pago para continuar
+                con tu pedido.
+            </p>
+
+            <div class="opciones-pago">
+
+                <button type="button" data-pago="efectivo">
+                    💵 Efectivo
+                </button>
+
+                <button type="button" data-pago="transferencia">
+                    🏦 Transferencia
+                </button>
+
+            </div>
+
+            <button type="button" id="cerrar-dialogo-pago">
+                Cancelar
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(dialogo);
+
+    dialogo
+        .querySelector("#cerrar-dialogo-pago")
+        .addEventListener("click", () => dialogo.close());
+
+    dialogo.addEventListener("close", () => dialogo.remove());
+
+    dialogo.querySelectorAll("[data-pago]").forEach(boton => {
+
+        boton.addEventListener("click", () => {
+
+            const pago = boton.dataset.pago;
+
+            let mensaje =
+                "¡Hola! Quisiera realizar un pedido.\n\n";
+
+            mensaje += `Nombre: ${nombre} ${apellido}\n`;
+
+            mensaje += `Entrega: ${
+                modalidadPedido === "clinica"
+                    ? "Recoger en clínica"
+                    : "A domicilio"
+            }\n`;
+
+            // Punto de recogida.
+            if (modalidadPedido === "clinica") {
+
+                mensaje +=
+                    `Punto de entrega: ${DIRECCION_CLINICA}\n`;
+
+            } else {
+
+                mensaje +=
+                    "Dirección y ubicación: las compartiré por este WhatsApp para confirmar cobertura (Zona 5).\n";
+            }
+
+            // Forma de pago.
+            mensaje += `Pago: ${
+                pago === "efectivo"
+                    ? "Efectivo (pagar al recibir)"
+                    : "Transferencia Banrural"
+            }\n\n`;
+
+            mensaje += "PRODUCTOS:\n\n";
+
+            carrito.forEach((producto, indice) => {
+
+                mensaje +=
+                    `${indice + 1}. ${producto.nombre}\n`;
+
+                mensaje +=
+                    `Precio base: Q${producto.precioBase.toFixed(2)}\n`;
+
+                // Personalización.
+                if (
+                    producto.selecciones &&
+                    Object.keys(producto.selecciones).length > 0
+                ) {
+                    Object.entries(producto.selecciones).forEach(
+                        ([categoria, seleccionados]) => {
+
+                            mensaje +=
+                                `${nombresCategorias[categoria]}: ` +
+                                (
+                                    seleccionados.length > 0
+                                        ? seleccionados.join(", ")
+                                        : "Ninguno"
+                                ) +
+                                "\n";
+                        }
+                    );
+                }
+
+                // Más sabor.
+                if (producto.permiteMasSabor !== false) {
+
+                    mensaje += producto.masSabor
+                        ? "¡Más Sabor!: Chispas de chocolate (+Q5)\n"
+                        : "¡Más Sabor!: No\n";
+                }
+
+                mensaje +=
+                    `Subtotal: Q${producto.precio.toFixed(2)}\n\n`;
+            });
+
+            // Desglose final.
+            mensaje +=
+                `Subtotal de productos: Q${calcularSubtotal().toFixed(2)}\n`;
+
+            mensaje +=
+                `Envío: Q${calcularEnvio().toFixed(2)}\n`;
+
+            mensaje +=
+                `TOTAL: Q${calcularTotal().toFixed(2)}\n`;
+
+            // Instrucciones de pago.
+            if (pago === "efectivo") {
+
+                mensaje +=
+                    "\nEl pago será en efectivo al recibir el pedido.\n";
+
+            } else {
+
+                mensaje +=
+                    "\nTransferencia a Banrural, cuenta monetaria: 0310 3500 2118 31. Por favor enviar comprobante por este WhatsApp.\n";
+            }
+
+            // Detalles adicionales.
+            if (detalles) {
+                mensaje +=
+                    `\nDetalles adicionales: ${detalles}\n`;
+            }
+
+            dialogo.close();
+
+            const enlace =
+                `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+
+            window.open(enlace, "_blank");
+        });
+    });
+
+    dialogo.showModal();
+}
+
+
+// Botón para enviar el pedido.
 document.getElementById("enviar-pedido")
     .addEventListener("click", () => {
 
@@ -1130,74 +1389,121 @@ document.getElementById("enviar-pedido")
         const detalles =
             document.getElementById("detalles").value.trim();
 
+        // Comprobar modalidad de entrega.
+        if (!modalidadPedido) {
+
+            alert(
+                "Primero elige si recogerás en la clínica o deseas entrega a domicilio."
+            );
+
+            selectorEntrega.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            return;
+        }
+
+        // Comprobar nombre.
         if (!nombre || !apellido) {
+
             alert("Por favor, escribe tu nombre y apellido.");
             return;
         }
 
+        // Comprobar carrito.
         if (carrito.length === 0) {
+
             alert("Primero agrega al menos un producto.");
             return;
         }
 
-        let mensaje = "¡Hola! Quisiera realizar un pedido.\n\n";
-
-        mensaje += `Nombre: ${nombre} ${apellido}\n\n`;
-
-        mensaje += "PRODUCTOS:\n\n";
-
-        carrito.forEach((producto, indice) => {
-            mensaje += `${indice + 1}. ${producto.nombre}\n`;
-
-            mensaje +=
-                `Precio base: Q${producto.precioBase.toFixed(2)}\n`;
-
-            if (
-                producto.selecciones &&
-                Object.keys(producto.selecciones).length > 0
-            ) {
-                Object.entries(producto.selecciones).forEach(
-                    ([categoria, seleccionados]) => {
-
-                        mensaje +=
-                            `${nombresCategorias[categoria]}: ` +
-                            (
-                                seleccionados.length > 0
-                                ? seleccionados.join(", ")
-                                : "Ninguno"
-                            ) +
-                            "\n";
-                    }
-                );
-            }
-
-            if (producto.permiteMasSabor !== false) {
-                mensaje += producto.masSabor
-                    ? "¡Más Sabor!: Chispas de chocolate (+Q5)\n"
-                    : "¡Más Sabor!: No\n";
-            }
-
-            mensaje +=
-                `Subtotal: Q${producto.precio.toFixed(2)}\n\n`;
-        });
-
-        mensaje +=
-            `TOTAL DEL PEDIDO: Q${calcularTotal().toFixed(2)}\n`;
-
-        if (detalles) {
-            mensaje += `\nDetalles adicionales: ${detalles}\n`;
-        }
-
-        const enlace =
-            `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
-
-        window.open(enlace, "_blank");
+        // Abrir selección de pago.
+        abrirSelectorPago(nombre, apellido, detalles);
     });
 
 
 /* ==================================
 16. INICIAR PÁGINA
 ================================== */
+
+const estilosEntregaPago = document.createElement("style");
+
+estilosEntregaPago.textContent = `
+
+    #selector-entrega {
+        margin: 20px auto;
+        padding: 18px;
+        border-radius: 14px;
+        background: #eaf7ff;
+        text-align: center;
+    }
+
+    #selector-entrega .opciones-entrega,
+    .opciones-pago {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin: 15px 0;
+    }
+
+    #selector-entrega button,
+    .opciones-pago button {
+        padding: 12px 16px;
+        border: 1px solid #aaa;
+        border-radius: 10px;
+        cursor: pointer;
+        background: #fff;
+        color: #222;
+    }
+
+    #selector-entrega button.entrega-activa {
+        background: #b3e5fc;
+        border-color: #0284c7;
+        font-weight: bold;
+    }
+
+    #detalle-entrega {
+        margin-top: 10px;
+    }
+
+    #dialogo-pago {
+        border: 0;
+        border-radius: 15px;
+        max-width: 420px;
+        width: min(90%, 420px);
+        padding: 0;
+    }
+
+    #dialogo-pago::backdrop {
+        background: rgba(0, 0, 0, 0.6);
+    }
+
+    .dialogo-pago-contenido {
+        padding: 22px;
+        text-align: center;
+    }
+
+    .dialogo-pago-contenido button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 14px;
+    }
+
+    #cerrar-dialogo-pago {
+        background: #eee;
+        margin-top: 10px;
+    }
+
+    .desglose-total p {
+        margin: 7px 0;
+    }
+
+`;
+
+document.head.appendChild(estilosEntregaPago);
 
 mostrarProductos();
 actualizarResumen();

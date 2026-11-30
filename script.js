@@ -950,6 +950,61 @@ function mostrarOpciones() {
 10. GUARDAR PRODUCTO EN EL CARRITO
 ================================== */
 
+function lanzarEfectoCarrito() {
+    const boton = document.getElementById("guardar-personalizacion");
+    if (!boton) return;
+
+    const rect = boton.getBoundingClientRect();
+    const centroX = rect.left + rect.width / 2;
+    const centroY = rect.top + rect.height / 2;
+
+    const colores = [
+        "#1677ff", // Azul
+        "#ff3030", // Rojo
+        "#a855f7", // Morado
+        "#14532d", // Verde oscuro
+        "#38d9ff", // Celeste
+        "#ffd21f"  // Amarillo
+    ];
+
+    const estallido = document.createElement("div");
+    estallido.className = "efecto-particulas-carrito";
+    estallido.style.left = `${centroX}px`;
+    estallido.style.top = `${centroY}px`;
+
+    document.body.appendChild(estallido);
+
+    for (let i = 0; i < 18; i++) {
+        const particula = document.createElement("span");
+        const angulo = (Math.PI * 2 * i) / 18;
+        const distancia = 34 + Math.random() * 34;
+
+        const dx = Math.cos(angulo) * distancia;
+        const dy = Math.sin(angulo) * distancia;
+
+        particula.style.setProperty("--dx", `${dx}px`);
+        particula.style.setProperty("--dy", `${dy}px`);
+        particula.style.setProperty(
+            "--giro",
+            `${Math.random() * 220 - 110}deg`
+        );
+
+        particula.style.background = colores[i % colores.length];
+        particula.style.animationDelay = `${Math.random() * 70}ms`;
+
+        estallido.appendChild(particula);
+    }
+
+    boton.classList.remove("pulso-carrito");
+    void boton.offsetWidth;
+    boton.classList.add("pulso-carrito");
+
+    window.setTimeout(() => {
+        estallido.remove();
+        boton.classList.remove("pulso-carrito");
+    }, 750);
+}
+
 document.getElementById("guardar-personalizacion")
     .addEventListener("click", () => {
 
@@ -963,7 +1018,6 @@ document.getElementById("guardar-personalizacion")
         ) {
             alert("¡Tu batido necesita una base! Elige Agua o Leche.");
 
-            // Si es un combo, abrir automáticamente la pestaña del batido.
             if (
                 productoActual.id === 7 ||
                 productoActual.id === 8
@@ -998,15 +1052,26 @@ document.getElementById("guardar-personalizacion")
             )
         };
 
-        if (indiceEdicion !== null) {
+        const esNuevoProducto = indiceEdicion === null;
+
+        if (!esNuevoProducto) {
             carrito[indiceEdicion] = nuevoProducto;
         } else {
             carrito.push(nuevoProducto);
+            lanzarEfectoCarrito();
         }
 
-        ventana.close();
         actualizarResumen();
+
+        // Dejar visible el pulso antes de cerrar el personalizador.
+        if (esNuevoProducto) {
+            window.setTimeout(() => ventana.close(), 180);
+        } else {
+            ventana.close();
+        }
     });
+
+
 /* ==================================
 11. CANCELAR PERSONALIZACIÓN
 ================================== */
@@ -1423,6 +1488,7 @@ document.getElementById("enviar-pedido")
         abrirSelectorPago(nombre, apellido, detalles);
     });
 
+
 /* ==================================
 16. INICIAR PÁGINA
 ================================== */
@@ -1430,20 +1496,18 @@ document.getElementById("enviar-pedido")
 const estilosEntregaPago = document.createElement("style");
 
 estilosEntregaPago.textContent = `
-    /* Burbuja de entrega */
     #selector-entrega {
         margin: 20px auto;
         padding: 18px;
         border-radius: 14px;
         background: #001f3f;
-        color: #000000;
+        color: #ffffff;
         text-align: center;
     }
 
     #selector-entrega h2,
-    #selector-entrega p,
-    #selector-entrega #detalle-entrega {
-        color: #000000;
+    #selector-entrega p {
+        color: #ffffff;
     }
 
     #selector-entrega .opciones-entrega,
@@ -1457,7 +1521,7 @@ estilosEntregaPago.textContent = `
 
     #selector-entrega button {
         padding: 12px 16px;
-        border: 1px solid #777;
+        border: 1px solid #f4d47a;
         border-radius: 10px;
         cursor: pointer;
         background: #ffffff;
@@ -1466,12 +1530,141 @@ estilosEntregaPago.textContent = `
 
     #selector-entrega button.entrega-activa {
         background: #d0d0d0;
-        border-color: #000000;
+        border-color: #e5b83f;
         font-weight: bold;
     }
 
+    /* Explicaciones de entrega */
     #detalle-entrega {
-        margin-top: 10px;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1.5px solid #ffffff;
+        border-radius: 10px;
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.07);
+    }
+
+    #selector-entrega #detalle-entrega p {
+        color: #ffffff;
+        margin: 6px 0;
+    }
+
+    /* Brillo dorado de los botones */
+    #selector-entrega .opciones-entrega button {
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 5px rgba(230, 185, 70, 0.45);
+        animation: brillo-dorado 2.8s ease-in-out infinite;
+    }
+
+    #selector-entrega .opciones-entrega button::after {
+        content: "";
+        position: absolute;
+        top: -30%;
+        left: -75%;
+        width: 45%;
+        height: 160%;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 220, 130, 0.7),
+            transparent
+        );
+        transform: skewX(-22deg);
+        animation: destello-dorado 4.5s ease-in-out infinite;
+        pointer-events: none;
+    }
+
+    #selector-entrega .opciones-entrega button.entrega-activa {
+        box-shadow: 0 0 9px rgba(230, 185, 70, 0.65);
+    }
+
+    @keyframes brillo-dorado {
+        0%, 100% {
+            box-shadow: 0 0 4px rgba(230, 185, 70, 0.35);
+        }
+
+        50% {
+            box-shadow: 0 0 9px rgba(230, 185, 70, 0.7);
+        }
+    }
+
+    @keyframes destello-dorado {
+        0%, 65% {
+            left: -75%;
+            opacity: 0;
+        }
+
+        72% {
+            opacity: 1;
+        }
+
+        88%, 100% {
+            left: 140%;
+            opacity: 0;
+        }
+    }
+
+    /* Pulso arcade al añadir productos */
+    #guardar-personalizacion.pulso-carrito {
+        animation: pulso-boton-carrito 0.38s ease-out;
+    }
+
+    .efecto-particulas-carrito {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        z-index: 99999;
+        pointer-events: none;
+    }
+
+    .efecto-particulas-carrito span {
+        position: absolute;
+        left: -5px;
+        top: -5px;
+        width: 10px;
+        height: 13px;
+        border-radius: 50% 50% 50% 0;
+        opacity: 0;
+        animation: particula-carrito
+            0.62s cubic-bezier(0.16, 0.75, 0.35, 1) forwards;
+    }
+
+    @keyframes pulso-boton-carrito {
+        0% {
+            transform: scale(1);
+        }
+
+        35% {
+            transform: scale(1.09);
+        }
+
+        65% {
+            transform: scale(0.97);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    @keyframes particula-carrito {
+        0% {
+            transform: translate(0, 0) rotate(0deg) scale(0.25);
+            opacity: 0;
+        }
+
+        18% {
+            opacity: 1;
+        }
+
+        100% {
+            transform:
+                translate(var(--dx), var(--dy))
+                rotate(var(--giro))
+                scale(1);
+            opacity: 0;
+        }
     }
 
     /* Ventana de pago */
@@ -1488,13 +1681,11 @@ estilosEntregaPago.textContent = `
         animation: pago-aparecer 0.25s ease-out;
     }
 
-    /* Fondo oscuro exclusivo del diálogo de pago */
     #dialogo-pago::backdrop {
         background: rgba(0, 0, 0, 0.88);
         animation: fondo-pago 2.8s ease-in-out infinite alternate;
     }
 
-    /* Animación del fondo del diálogo */
     .dialogo-pago-contenido {
         padding: 22px;
         text-align: center;
@@ -1535,7 +1726,6 @@ estilosEntregaPago.textContent = `
         margin: 7px 0;
     }
 
-    /* Animaciones */
     @keyframes negro-dinamico {
         0% {
             background-position: 0% 50%;
@@ -1575,7 +1765,7 @@ estilosEntregaPago.textContent = `
 
 document.head.appendChild(estilosEntregaPago);
 
-// Texto de ayuda para el campo de preferencias adicionales.
+// Texto del campo de preferencias adicionales.
 const campoDetalles = document.getElementById("detalles");
 
 if (campoDetalles) {
